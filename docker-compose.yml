@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: always
+    hostname: docker-rabbitmq
+    volumes:
+      - "rabbitmq:/var/lib/rabbitmq/mnesia"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - reservation-management
+  
+  mysql-write:
+    image: mysql:latest
+    restart: always
+    volumes:
+      - mysql-write:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_1
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user1234
+      MYSQL_TCP_PORT: 3307
+    ports:
+      - "3307:3307"
+    expose:
+      - "3307"
+    networks:
+      - reservation-management
+
+  mysql-read:
+    image: mysql:latest
+    restart: always
+    volumes:
+      - mysql-read:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_1
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user1234
+      MYSQL_TCP_PORT: 3308
+    ports:
+      - "3308:3308"
+    expose:
+      - "3308"
+    networks:
+      - reservation-management
+
+  write-service:
+    image: write-service
+    build:
+      context: ./ReservationManagement-write
+      dockerfile: Dockerfile
+    ports:
+      - "8100:8100"
+    restart: always
+    networks:
+      - reservation-management
+
+  read-service:
+    image: read-service
+    build:
+      context: ./ReservationManagement-read
+      dockerfile: Dockerfile
+    ports:
+      - "8200:8200"
+    restart: always
+    networks:
+      - reservation-management
+
+volumes:
+  mysql-write:
+  mysql-read:
+  rabbitmq:
+
+networks:
+  reservation-management:
